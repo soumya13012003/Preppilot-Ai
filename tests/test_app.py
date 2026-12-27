@@ -283,3 +283,29 @@ def test_index_and_static_served(client):
     assert "PrepPilot AI" in idx.text
     assert tc.get("/static/styles.css").status_code == 200
     assert tc.get("/static/app.js").status_code == 200
+
+
+def test_basic_auth_protection_when_password_configured(client, monkeypatch: pytest.MonkeyPatch):
+    import base64
+
+    tc, _ = client
+    monkeypatch.setenv("APP_USERNAME", "student")
+    monkeypatch.setenv("APP_PASSWORD", "secret-pass-123")
+
+    # Health check stays open for Render probes
+    assert tc.get("/api/health").status_code == 200
+
+    # Protected routes require valid credentials
+    unauth = tc.get("/")
+    assert unauth.status_code == 401
+    assert "Basic" in unauth.headers.get("www-authenticate", "")
+    assert tc.get("/api/dashboard").status_code == 401
+
+    bad_token = base64.b64encode(b"student:wrong").decode("ascii")
+    assert tc.get("/api/dashboard", headers={"Authorization": f"Basic {bad_token}"}).status_code == 401
+    assert tc.get("/api/dashboard", headers={"Authorization": "Basic !!!invalid!!!"}).status_code == 401
+
+    good_token = base64.b64encode(b"student:secret-pass-123").decode("ascii")
+    ok_resp = tc.get("/api/dashboard", headers={"Authorization": f"Basic {good_token}"})
+    assert ok_resp.status_code == 200
+    assert tc.get("/", headers={"Authorization": f"Basic {good_token}"}).status_code == 200

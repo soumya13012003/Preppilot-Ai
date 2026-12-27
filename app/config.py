@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 DATA_DIR = BASE_DIR / "data"
-NOTES_DIR = BASE_DIR / "notes"
+NOTES_DIR = Path(os.getenv("EXAM_PREP_NOTES_DIR", str(BASE_DIR / "notes")))
 STATIC_DIR = BASE_DIR / "static"
 
 DB_PATH = Path(os.getenv("EXAM_PREP_DB_PATH", str(DATA_DIR / "exam_prep.db")))
@@ -146,3 +146,12 @@ def get_gemini_api_key() -> str:
 
 def get_gemini_model() -> str:
     return (os.getenv("GEMINI_MODEL", "").strip() or GEMINI_MODEL or "gemini-3.5-flash-lite")
+
+
+def get_app_auth_credentials() -> tuple[str, str] | None:
+    """Return (username, password) when APP_PASSWORD is set; None keeps local mode open."""
+    password = os.getenv("APP_PASSWORD", "").strip()
+    if not password:
+        return None
+    username = os.getenv("APP_USERNAME", "admin").strip() or "admin"
+    return username, password

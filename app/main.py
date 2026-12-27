@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import base64
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import (
@@ -12,6 +14,7 @@ from app.config import (
     GRAMMAR_TOPICS,
     STATIC_DIR,
     TARGET_COMPANIES,
+    get_app_auth_credentials,
     get_gemini_model,
     is_gemini_configured,
 )
@@ -93,6 +96,40 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def optional_basic_auth(request: Request, call_next):
+    """Protect all routes (except /api/health) when APP_PASSWORD is configured."""
+    if request.url.path == "/api/health":
+        return await call_next(request)
+
+    creds = get_app_auth_credentials()
+    if creds is None:
+        return await call_next(request)
+
+    expected_user, expected_pass = creds
+    auth_header = request.headers.get("authorization", "")
+    authorized = False
+    if auth_header.lower().startswith("basic "):
+        try:
+            decoded = base64.b64decode(auth_header[6:].strip(), validate=True).decode("utf-8")
+            if ":" in decoded:
+                given_user, given_pass = decoded.split(":", 1)
+                user_ok = secrets.compare_digest(given_user.encode("utf-8"), expected_user.encode("utf-8"))
+                pass_ok = secrets.compare_digest(given_pass.encode("utf-8"), expected_pass.encode("utf-8"))
+                authorized = user_ok and pass_ok
+        except Exception:
+            authorized = False
+
+    if not authorized:
+        return Response(
+            content="Authentication required.",
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="PrepPilot AI", charset="UTF-8"'},
+        )
+
+    return await call_next(request)
 
 
 @app.get("/api/meta")

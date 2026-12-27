@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: preppilot-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_USERNAME
+        value: admin
+      - key: APP_PASSWORD
+        sync: false
+      # Optional: if you upgrade to a paid Render plan with a Persistent Disk mounted at /var/data,
+      # set these so SQLite progress and exported .md notes survive restarts and redeploys:
+      # - key: EXAM_PREP_DB_PATH
+      #   value: /var/data/exam_prep.db
+      # - key: EXAM_PREP_NOTES_DIR
+      #   value: /var/data/notes

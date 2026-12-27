@@ -54,6 +54,21 @@ Works **immediately out of the box** in **Offline Built-in Mode** (all 16 gramma
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
+## Deploy to Render
+
+This repo includes [render.yaml](render.yaml) for one-click Blueprint deployment on Render's free tier:
+
+1. Push your repo to GitHub (never commit `.env`).
+2. In Render Dashboard, click **New +** → **Blueprint** and connect your GitHub repository.
+3. Fill in the prompted environment variables:
+   - `GEMINI_API_KEY` — your Google Gemini API key
+   - `APP_PASSWORD` — strong password to protect your deployed app and API quota *(leave blank locally; when set, HTTP Basic Auth protects all routes except `/api/health`)*
+   - `APP_USERNAME` — defaults to `admin`
+   - `GEMINI_MODEL` — defaults to `gemini-3.5-flash-lite`
+4. Click **Apply** and wait for the deploy to turn **Live**.
+
+> **Free-tier notes:** Render free web services sleep after ~15 minutes of inactivity and use ephemeral local storage (SQLite stats and `notes/*.md` reset on restart/redeploy). Download important notes with **Download .md**, or upgrade to a paid Render plan with a Persistent Disk mounted at `/var/data` and set `EXAM_PREP_DB_PATH=/var/data/exam_prep.db` and `EXAM_PREP_NOTES_DIR=/var/data/notes`.
+
 ## Project Structure
 
 ```text
