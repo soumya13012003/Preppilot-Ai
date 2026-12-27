@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepPilot AI — Personal Exam Preparation Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PP</div>
+        <div>
+          <div class="brand-name">PrepPilot AI</div>
+          <div class="brand-sub">Placement Exam Agent</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-tab="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">&#9638;</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="learn" type="button">
+          <span class="nav-icon" aria-hidden="true">&#128214;</span>
+          <span>Learn Grammar</span>
+        </button>
+        <button class="nav-item" data-tab="quiz" type="button">
+          <span class="nav-icon" aria-hidden="true">&#9998;</span>
+          <span>MCQ Practice</span>
+          <span class="nav-badge hidden" id="weak-count-badge">0</span>
+        </button>
+        <button class="nav-item" data-tab="notes" type="button">
+          <span class="nav-icon" aria-hidden="true">&#128221;</span>
+          <span>Study Notes</span>
+          <span class="nav-badge neutral hidden" id="notes-count-badge">0</span>
+        </button>
+        <button class="nav-item" data-tab="tutor" type="button">
+          <span class="nav-icon" aria-hidden="true">&#10024;</span>
+          <span>AI Tutor</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="target-exam-mini">
+          <label for="global-company-select">Target Exam</label>
+          <select id="global-company-select" aria-label="Target placement exam"></select>
+        </div>
+
+        <button class="mode-pill" id="mode-pill-btn" type="button" title="View AI connection setup">
+          <span class="status-dot offline" id="mode-dot"></span>
+          <span id="mode-pill-text">Offline Mode</span>
+        </button>
+
+        <div class="footer-actions">
+          <button class="btn-ghost btn-sm" id="theme-toggle-btn" type="button" title="Toggle theme">Dark Mode</button>
+          <button class="btn-ghost btn-sm" id="settings-open-btn" type="button">Setup</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Global Toast / Banner -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <header class="page-header">
+          <div>
+            <h1>Exam Prep Dashboard</h1>
+            <p class="subtitle">Track your placement-exam grammar readiness across Infosys, Capgemini, Cognizant, TCS, Wipro, and Accenture.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="dash-reset-btn" type="button">Reset Progress</button>
+            <button class="btn btn-primary" id="dash-start-quiz-btn" type="button">Start MCQ Practice</button>
+          </div>
+        </header>
+
+        <div id="dash-weak-banner" class="alert-card warning hidden">
+          <div class="alert-body">
+            <strong id="dash-weak-title">Weak Topics Detected</strong>
+            <p id="dash-weak-desc"></p>
+          </div>
+          <button class="btn btn-warning" id="dash-drill-weak-btn" type="button">Drill Weak Topics</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-label">Overall Score</div>
+            <div class="kpi-value" id="kpi-score">0 / 0</div>
+            <div class="kpi-sub" id="kpi-incorrect">0 mistakes logged</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Accuracy</div>
+            <div class="kpi-value" id="kpi-accuracy">0%</div>
+            <div class="kpi-sub">Across all attempted MCQs</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Current Streak</div>
+            <div class="kpi-value" id="kpi-streak">0</div>
+            <div class="kpi-sub" id="kpi-best-streak">Best streak: 0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Saved Notes</div>
+            <div class="kpi-value" id="kpi-notes">0</div>
+            <div class="kpi-sub">Exported to Markdown (.md)</div>
+          </div>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="card">
+            <div class="card-header">
+              <h2>Topic Mastery (16 Topics)</h2>
+              <span class="chip" id="bank-count-chip">64 built-in MCQs</span>
+            </div>
+            <div id="topic-mastery-list" class="mastery-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent Attempts</h2>
+              <button class="btn-link" id="dash-go-quiz-link" type="button">Practice more</button>
+            </div>
+            <div id="recent-attempts-list" class="recent-list">
+              <p class="empty-state">No MCQs attempted yet. Start your first question to begin tracking progress and weak topics.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEARN GRAMMAR (MODULE A) -->
+      <section class="tab-panel" id="tab-learn">
+        <header class="page-header">
+          <div>
+            <h1>Module A — Grammar Learning</h1>
+            <p class="subtitle">Simple English explanations, exam rules, examples, common traps, and shortcuts for every placement topic.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="learn-ai-btn" type="button">Generate AI Deep Dive</button>
+            <button class="btn btn-primary" id="learn-practice-btn" type="button">Practice This Topic</button>
+          </div>
+        </header>
+
+        <div class="learn-layout">
+          <div class="card topic-rail">
+            <h3>16 Exam Topics</h3>
+            <div id="learn-topic-list" class="topic-rail-list"></div>
+          </div>
+
+          <div class="lesson-view" id="lesson-view">
+            <div class="card">
+              <div class="lesson-top">
+                <div>
+                  <span class="chip" id="lesson-category-chip">Core Grammar</span>
+                  <span class="chip subtle" id="lesson-source-chip">Built-in Lesson</span>
+                  <h2 id="lesson-title">Select a Topic</h2>
+                </div>
+              </div>
+              <div id="lesson-warning" class="inline-notice hidden"></div>
+              <div id="lesson-content"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MCQ PRACTICE (MODULE B) -->
+      <section class="tab-panel" id="tab-quiz">
+        <header class="page-header">
+          <div>
+            <h1>Module B — Interactive MCQ Practice</h1>
+            <p class="subtitle">One question at a time. Answers are never revealed until you submit. Press A–D to pick and Enter to submit or continue.</p>
+          </div>
+          <div class="score-strip">
+            <span class="score-pill">Session: <strong id="quiz-session-score">0 / 0</strong></span>
+            <span class="score-pill">Overall: <strong id="quiz-overall-score">0 / 0</strong></span>
+            <span class="score-pill">Streak: <strong id="quiz-streak">0</strong></span>
+          </div>
+        </header>
+
+        <div class="card quiz-controls">
+          <div class="control-group">
+            <label for="quiz-topic-select">Topic</label>
+            <select id="quiz-topic-select"></select>
+          </div>
+          <div class="control-group">
+            <label for="quiz-difficulty-select">Difficulty</label>
+            <select id="quiz-difficulty-select"></select>
+          </div>
+          <div class="control-group">
+            <label for="quiz-company-select">Exam Style</label>
+            <select id="quiz-company-select"></select>
+          </div>
+          <div class="control-group toggle-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="quiz-ai-toggle" checked />
+              <span>Use Gemini AI when connected</span>
+            </label>
+          </div>
+          <button class="btn btn-primary" id="quiz-load-btn" type="button">Load Question</button>
+        </div>
+
+        <div id="quiz-weak-strip" class="alert-card compact hidden">
+          <span id="quiz-weak-strip-text"></span>
+          <button class="btn btn-sm btn-warning" id="quiz-switch-weak-btn" type="button">Switch to Weak Topics Drill</button>
+        </div>
+
+        <div class="card quiz-stage" id="quiz-stage">
+          <div class="empty-stage" id="quiz-empty-state">
+            <div class="empty-icon" aria-hidden="true">&#127919;</div>
+            <h2>Ready for your next placement question?</h2>
+            <p>Pick a topic (or <strong>Weak Topics</strong> / <strong>Mixed</strong>) and difficulty level, then click <strong>Load Question</strong>.</p>
+            <button class="btn btn-primary" id="quiz-empty-start-btn" type="button">Give Me a Question</button>
+          </div>
+
+          <div id="quiz-loading-state" class="loading-state hidden">
+            <div class="spinner"></div>
+            <p>Preparing your question…</p>
+          </div>
+
+          <div id="quiz-question-card" class="hidden">
+            <div class="question-meta">
+              <span class="chip" id="q-topic-chip"></span>
+              <span class="chip subtle" id="q-difficulty-chip"></span>
+              <span class="chip company" id="q-company-chip"></span>
+              <span class="chip weak hidden" id="q-weak-chip">Weak Topic Drill</span>
+              <span class="chip subtle" id="q-source-chip"></span>
+            </div>
+
+            <div id="q-warning" class="inline-notice hidden"></div>
+
+            <div id="q-passage-box" class="passage-box hidden">
+              <div class="passage-label">Read the passage carefully</div>
+              <p id="q-passage-text"></p>
+            </div>
+
+            <div class="question-text" id="q-text"></div>
+
+            <div class="options-grid" id="q-options-grid" role="radiogroup" aria-label="Answer options"></div>
+
+            <div class="quiz-action-bar">
+              <button class="btn btn-primary" id="quiz-submit-btn" type="button" disabled>Submit Answer</button>
+              <button class="btn btn-secondary hidden" id="quiz-next-btn" type="button">Next Question &rarr;</button>
+              <span class="hint-text" id="quiz-hint-text">Select an option (A–D) to unlock Submit.</span>
+            </div>
+
+            <!-- Feedback revealed ONLY after /api/quiz/answer -->
+            <div id="quiz-feedback" class="feedback-panel hidden">
+              <div class="feedback-banner" id="fb-banner">
+                <strong id="fb-verdict"></strong>
+                <span id="fb-score-delta"></span>
+              </div>
+
+              <div class="fb-section">
+                <h3>Explanation</h3>
+                <p id="fb-explanation"></p>
+              </div>
+
+              <div class="fb-section">
+                <h3>Option-by-Option Breakdown</h3>
+                <div id="fb-options-breakdown" class="breakdown-list"></div>
+              </div>
+
+              <div class="shortcut-callout" id="fb-shortcut-box">
+                <strong>Exam Shortcut:</strong> <span id="fb-shortcut-text"></span>
+              </div>
+
+              <div class="fb-footer-stats" id="fb-topic-status"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: STUDY NOTES (MODULE C) -->
+      <section class="tab-panel" id="tab-notes">
+        <header class="page-header">
+          <div>
+            <h1>Module C — Automatic Study Notes</h1>
+            <p class="subtitle">Paste any grammar rule, concept, or rough notes. Every point is preserved, grammar-corrected, formatted into 8 sections, and exported to <code>notes/*.md</code>.</p>
+          </div>
+        </header>
+
+        <div class="notes-layout">
+          <div class="notes-left">
+            <div class="card">
+              <h2>Create Structured Note</h2>
+              <div class="control-group full">
+                <label for="note-topic-hint">Topic Hint (optional)</label>
+                <select id="note-topic-hint"></select>
+              </div>
+              <div class="control-group full">
+                <label for="note-raw-input">Paste your grammar rule, concept, explanation, or bullet points</label>
+                <textarea id="note-raw-input" rows="7" placeholder="Example: neither nor always match verb to closest subject. also along with and as well as match first subject. exception watch out for a number of vs the number of."></textarea>
+              </div>
+              <div class="notes-form-actions">
+                <button class="btn btn-primary" id="note-generate-btn" type="button">Create Study Note</button>
+                <button class="btn btn-ghost" id="note-sample-btn" type="button">Load Sample</button>
+              </div>
+
+              <!-- Clarification workflow when input is ambiguous -->
+              <div id="note-clarification-box" class="clarification-box hidden">
+                <h3>Clarification Needed Before Creating Notes</h3>
+                <p>To avoid inventing information, please clarify the following point(s):</p>
+                <ul id="note-clarification-questions"></ul>
+                <textarea id="note-clarification-input" rows="3" placeholder="Write your clarification or example here…"></textarea>
+                <div class="notes-form-actions">
+                  <button class="btn btn-warning" id="note-clarify-submit-btn" type="button">Submit Clarification &amp; Create Note</button>
+                  <button class="btn btn-ghost" id="note-clarify-cancel-btn" type="button">Cancel</button>
+                </div>
+              </div>
+
+              <div id="note-warning" class="inline-notice hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Saved Notes Library</h2>
+                <span class="chip subtle" id="library-count-chip">0 notes</span>
+              </div>
+              <div class="library-filters">
+                <input type="search" id="note-search-input" placeholder="Search notes…" />
+                <select id="note-filter-category"></select>
+              </div>
+              <div id="notes-library-list" class="library-list">
+                <p class="empty-state">No notes saved yet. Paste a grammar point above to generate your first structured Markdown note.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="notes-right">
+            <div class="card note-viewer" id="note-viewer-card">
+              <div class="empty-stage compact" id="note-viewer-empty">
+                <div class="empty-icon" aria-hidden="true">&#128218;</div>
+                <h2>Select or create a study note</h2>
+                <p>Your structured 8-section notes—with interactive, spoiler-free Practice Questions—will appear here.</p>
+              </div>
+
+              <div id="note-viewer-content" class="hidden">
+                <div class="note-view-header">
+                  <div>
+                    <div class="question-meta">
+                      <span class="chip" id="nv-category"></span>
+                      <span class="chip subtle" id="nv-source"></span>
+                      <span class="mono-path" id="nv-path"></span>
+                    </div>
+                    <h2 id="nv-title"></h2>
+                  </div>
+                  <div class="note-view-actions">
+                    <button class="btn btn-sm btn-secondary" id="nv-edit-btn" type="button">Edit</button>
+                    <button class="btn btn-sm btn-secondary" id="nv-copy-md-btn" type="button">Copy MD</button>
+                    <button class="btn btn-sm btn-secondary" id="nv-download-btn" type="button">Download .md</button>
+                    <button class="btn btn-sm btn-danger" id="nv-delete-btn" type="button">Delete</button>
+                  </div>
+                </div>
+
+                <div id="nv-rendered" class="note-sections"></div>
+
+                <!-- Inline Edit Mode -->
+                <div id="nv-edit-form" class="hidden">
+                  <div class="control-group full">
+                    <label for="edit-topic-name">Topic Name</label>
+                    <input type="text" id="edit-topic-name" />
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-definition">1. Definition</label>
+                    <textarea id="edit-definition" rows="3"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-rules">2. Important Rules (one per line)</label>
+                    <textarea id="edit-rules" rows="4"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-examples">3. Examples (one per line)</label>
+                    <textarea id="edit-examples" rows="3"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-exceptions">4. Important Exceptions (one per line)</label>
+                    <textarea id="edit-exceptions" rows="3"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-shortcuts">5. Exam Shortcuts (one per line)</label>
+                    <textarea id="edit-shortcuts" rows="3"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-mistakes">6. Common Mistakes (one per line)</label>
+                    <textarea id="edit-mistakes" rows="3"></textarea>
+                  </div>
+                  <div class="control-group full">
+                    <label for="edit-revision">7. Quick Revision (one per line)</label>
+                    <textarea id="edit-revision" rows="3"></textarea>
+                  </div>
+                  <div class="notes-form-actions">
+                    <button class="btn btn-primary" id="nv-save-edit-btn" type="button">Save &amp; Update .md</button>
+                    <button class="btn btn-ghost" id="nv-cancel-edit-btn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AI TUTOR -->
+      <section class="tab-panel" id="tab-tutor">
+        <header class="page-header">
+          <div>
+            <h1>AI Exam Tutor</h1>
+            <p class="subtitle">Ask grammar doubts, check sentences, review weak topics, or launch targeted drills and note creation from one place.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="tutor-clear-btn" type="button">Clear Chat</button>
+        </header>
+
+        <div class="card chat-card">
+          <div class="chat-suggestions">
+            <button class="chip clickable" data-prompt="Teach me Subject-Verb Agreement rules" type="button">Teach Subject-Verb Agreement</button>
+            <button class="chip clickable" data-prompt="What are my weak topics right now?" type="button">Check my weak topics</button>
+            <button class="chip clickable" data-prompt="Quiz me on Prepositions at Hard level" type="button">Quiz: Prepositions (Hard)</button>
+            <button class="chip clickable" data-prompt="Convert this rule into notes: No sooner pairs with than, and hardly pairs with when." type="button">Convert rule to notes</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="chat-bubble assistant">
+              <div class="bubble-meta">PrepPilot AI</div>
+              <div class="bubble-body">
+                Hi! I'm your Personal Exam Preparation Assistant for <strong>Infosys, Capgemini, Cognizant, TCS, Wipro, and Accenture</strong>.
+                Ask me any grammar question, paste a tricky sentence, request a quiz, or check your weak topics.
+              </div>
+            </div>
+          </div>
+
+          <form id="chat-form" class="chat-input-bar">
+            <input type="text" id="chat-input" placeholder="Ask a grammar doubt, request a quiz, or check your progress…" autocomplete="off" />
+            <button class="btn btn-primary" id="chat-send-btn" type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Setup / AI Status Modal -->
+  <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="setup-modal-title">AI Mode &amp; Setup</h2>
+        <button class="btn-icon" id="setup-modal-close" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="status-box" id="modal-status-box"></div>
+        <div class="modal-test-row">
+          <button class="btn btn-primary btn-sm" id="modal-test-ai-btn" type="button">Test Live Connection</button>
+          <span class="muted-small" id="modal-test-ai-result"></span>
+        </div>
+        <h3>How to enable Google Gemini AI</h3>
+        <ol class="setup-steps">
+          <li>Copy <code>.env.example</code> to <code>.env</code> in the project root folder.</li>
+          <li>Add your Gemini API key: <code>GEMINI_API_KEY=your_key_here</code></li>
+          <li>Optional: customize <code>GEMINI_MODEL=gemini-3.5-flash-lite</code></li>
+          <li>Restart the FastAPI server — the indicator turns green automatically!</li>
+        </ol>
+        <p class="muted-small">Without an API key, everything works seamlessly in <strong>Offline Built-in Mode</strong> with all 16 grammar lessons, 64 verified placement MCQs, SQLite weak-topic tracking, and automatic Markdown note export.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
